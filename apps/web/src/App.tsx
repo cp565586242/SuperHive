@@ -1219,6 +1219,14 @@ export function App({
     }
   }
 
+  async function unhideRemovedMember(participant: Participant) {
+    try {
+      await local.unhideMember(participant.id);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  }
+
   function memberRecoveryActions(participant: Participant) {
     if (
       !isOwner ||
@@ -3013,7 +3021,9 @@ export function App({
       ...(removed && local.canManage
         ? [
             { label: t("重新接入"), onSelect: () => openRejoinAgent(participant) },
-            { label: t("从列表隐藏"), onSelect: () => void hideRemovedMember(participant) },
+            participant.hidden
+              ? { label: t("取消隐藏"), onSelect: () => void unhideRemovedMember(participant) }
+              : { label: t("从列表隐藏"), onSelect: () => void hideRemovedMember(participant) },
           ]
         : []),
       ...(participant.type === "agent"
@@ -3493,6 +3503,7 @@ export function App({
           agentSettingsButton={agentSettingsButton}
           isRemovedMember={(participant) => Boolean(removedAgentFor(participant))}
           memberRecoveryActions={memberRecoveryActions}
+          unhideMember={unhideRemovedMember}
           openAgentTerminal={openAgentTerminal}
           openProxySettings={openProxySettings}
           setRetryModelFor={setRetryModelFor}

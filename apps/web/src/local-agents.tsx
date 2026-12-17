@@ -219,6 +219,7 @@ export type LocalAgentsState = {
   refreshProviders(): Promise<void>;
   removedAgents?: RemovedLocalAgent[];
   hideMember(id: string): Promise<void>;
+  unhideMember(id: string): Promise<void>;
   /** restart 默认等它手上的任务做完再重启；now 立即重启（会中断正在做的任务，调用方先让人确认） */
   act(id: string, action: AgentAction, options?: { now?: boolean }): Promise<void>;
   /**
@@ -878,6 +879,13 @@ export function useLocalAgents(
   const hideMember = useCallback(
     async (id: string) => {
       await request(`/api/local/members/${id}/hide`, { method: "POST" });
+    },
+    [request],
+  );
+
+  const unhideMember = useCallback(
+    async (id: string) => {
+      await request(`/api/local/members/${id}/unhide`, { method: "POST" });
     },
     [request],
   );
@@ -1874,6 +1882,7 @@ export function useLocalAgents(
     agentsLoaded,
     removedAgents,
     hideMember,
+    unhideMember,
     refreshAgents,
     autoUpdate,
     setAutoUpdate,

@@ -1734,6 +1734,40 @@ div.member[role="button"] {
   font-weight: var(--weight-medium);
 }
 
+/* 已隐藏成员：默认折叠，展开后每行一个「取消隐藏」 */
+.hidden-members {
+  margin-top: 8px;
+  padding: 8px 4px 0;
+  border-top: 1px solid var(--border-light);
+}
+
+.hidden-members-toggle {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 6px;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.hidden-members-note {
+  padding: 4px 8px 8px;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.hidden-members .member.muted {
+  opacity: 1;
+}
+
+.hidden-members .member.muted .avatar {
+  opacity: 0.55;
+}
+
+.hidden-members .member.muted .member-name-row {
+  color: var(--text-secondary);
+}
+
 /* 成员列表底部：邀请人类与接入 Agent */
 .member-invite {
   display: grid;

@@ -166,6 +166,7 @@ export type LocalRoomActions = {
     removedAgents(): import("@superhive/protocol").RemovedLocalAgent[];
     requireRemoved(id: string, name?: string): void;
     hide(id: string): void;
+    unhide(id: string): void;
     /** 本机 Agent 删掉之后：它所在房间里自动设的主 Agent 顺延 */
     agentRemoved?(name: string): void | Promise<void>;
     /** 本机 Agent 的头像或模型改了：重新下发它在各房间的成员信息 */
@@ -1325,6 +1326,21 @@ export function registerLocalAgentRoutes(
         throw new HiveError("MEMBER_NOT_FOUND", serverText("error.member.notFound"));
       rooms.members.requireRemoved(request.params.id);
       rooms.members.hide(request.params.id);
+      return { ok: true };
+    } catch (error) {
+      return fail(reply, error);
+    }
+  });
+
+  app.post<{ Params: { id: string } }>("/api/local/members/:id/unhide", async (request, reply) => {
+    if (!authorize(request, reply)) return reply;
+    if (!z.string().uuid().safeParse(request.params.id).success)
+      return reply.code(400).send({ ...errorText(serverText("error.request.invalid")) });
+    try {
+      if (!rooms.members)
+        throw new HiveError("MEMBER_NOT_FOUND", serverText("error.member.notFound"));
+      rooms.members.requireRemoved(request.params.id);
+      rooms.members.unhide(request.params.id);
       return { ok: true };
     } catch (error) {
       return fail(reply, error);

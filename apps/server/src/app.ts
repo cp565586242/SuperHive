@@ -2290,6 +2290,14 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         });
         reconcileLead(participant.roomId);
       },
+      unhide: (id) => {
+        const participant = database.unhideParticipant(id);
+        broadcast(participant.roomId, {
+          type: "presence.changed",
+          participant: withAccess(participant),
+        });
+        reconcileLead(participant.roomId);
+      },
       agentRemoved: async (name) => {
         const members = database.participantsNamed(name);
         reconcileLeads(members.map((participant) => participant.roomId));

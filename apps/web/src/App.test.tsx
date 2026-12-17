@@ -1154,6 +1154,54 @@ describe("App mention autocomplete", () => {
     expect(document.querySelector("#side-panel-members")?.textContent).toContain("removed");
   });
 
+  it("restores a hidden member from the collapsed hidden section", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("superhive.username", "Alice");
+    localStorage.setItem("superhive.notify-prompt-dismissed", "true");
+    localApi.enabled = true;
+    localApi.removedAgents = [{ name: "removed", provider: "claude", cwd: null }];
+    render(<App />);
+    await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
+    const socket = FakeWebSocket.instances[0]!;
+    act(() => socket.open());
+    const self = participant("00000000-0000-4000-8000-000000000001", "Alice", "human");
+    const removed = {
+      ...participant("00000000-0000-4000-8000-000000000002", "removed", "agent"),
+      status: "offline" as const,
+      provider: "claude",
+      hidden: true,
+    };
+    act(() =>
+      socket.serverEvent({
+        type: "room.snapshot",
+        self,
+        participants: [self, removed],
+        messages: [],
+        latestSeq: 0,
+      }),
+    );
+    expect(document.querySelector("#side-panel-members")?.textContent).not.toContain("removed");
+    const toggle = await screen.findByRole("button", { name: "已隐藏 · 1" });
+    await user.click(toggle);
+    const unhide = await screen.findByRole("button", { name: "取消隐藏 removed" });
+    await user.click(unhide);
+    expect(
+      localApi.requests.some(
+        (request) =>
+          request.url.endsWith(`/api/local/members/${removed.id}/unhide`) &&
+          request.owner === "owner-secret",
+      ),
+    ).toBe(true);
+    act(() =>
+      socket.serverEvent({
+        type: "presence.changed",
+        participant: { ...removed, hidden: false },
+      }),
+    );
+    expect(document.querySelector("#side-panel-members")?.textContent).toContain("removed");
+    expect(screen.queryByRole("button", { name: "已隐藏 · 1" })).toBeNull();
+  });
+
   it("opens the model settings of a hive join agent from its gear and the context menu", async () => {
     const user = userEvent.setup();
     localStorage.setItem("superhive.username", "Alice");

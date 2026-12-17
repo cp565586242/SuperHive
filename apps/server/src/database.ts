@@ -4173,6 +4173,11 @@ export class HiveDatabase {
     return this.getParticipant(id)!;
   }
 
+  unhideParticipant(id: string): Participant {
+    this.db.prepare("UPDATE participants SET hidden = 0 WHERE id = ?").run(id);
+    return this.getParticipant(id)!;
+  }
+
   createLocalAgent(
     input: Omit<LocalAgentConfig, "id" | "createdAt" | "autostart">,
   ): LocalAgentConfig {

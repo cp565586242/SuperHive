@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { t } from "./i18n";
 import { PanelResizer, type CollapsiblePanel, type ResizablePanel } from "./panel-resizer";
 import { FilePreview } from "./attachments";
@@ -34,7 +34,7 @@ import type {
 } from "react";
 import type { LocalAgentsState } from "./local-agents";
 import type { GuestAccess } from "./access-gate";
-import { IconButton } from "./button";
+import { Button, IconButton } from "./button";
 import type { DockedPreview } from "./room-side-state";
 import { useLongPress } from "./long-press";
 import { Pressable } from "./pressable";
@@ -69,6 +69,8 @@ export function SidePanel({
   mobilePanel,
   offline,
   online,
+  hidden = [],
+  unhideMember,
   openAgentDialog,
   openAgentTask,
   openMemberMenu,
@@ -131,6 +133,9 @@ export function SidePanel({
   mobilePanel: MobilePanel | undefined;
   offline: Participant[];
   online: Participant[];
+  /** 从列表隐藏的成员：默认折叠，展开后可在这一行把它恢复显示 */
+  hidden?: Participant[];
+  unhideMember?: (participant: Participant) => void;
   openAgentDialog: (trigger: HTMLButtonElement) => void;
   openAgentTask: (name: string) => void;
   openMemberMenu: (
@@ -158,6 +163,7 @@ export function SidePanel({
 }) {
   // 触屏长按成员行打开右键菜单
   const longPress = useLongPress();
+  const [hiddenExpanded, setHiddenExpanded] = useState(false);
   /** 触屏没有右键：每行右边一个「⋯」打开同一份成员菜单（鼠标下不显示，见 shell.css） */
   const memberMoreButton = (participant: Participant) => (
     <IconButton
@@ -575,6 +581,68 @@ export function SidePanel({
                         ))}
                       </Fragment>
                     ),
+                )}
+                {hidden.length > 0 && unhideMember && (
+                  <div className="hidden-members">
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="hidden-members-toggle"
+                      aria-expanded={hiddenExpanded}
+                      onClick={() => setHiddenExpanded((expanded) => !expanded)}
+                    >
+                      <Icon name={hiddenExpanded ? "eye" : "eye-off"} size={14} />
+                      {t("已隐藏 · {0}", { 0: hidden.length })}
+                    </Button>
+                    {hiddenExpanded && (
+                      <>
+                        <p className="hidden-members-note">
+                          {t("恢复显示只把成员放回列表，不会重新接入或启动 Agent。")}
+                        </p>
+                        {hidden.map((participant) => (
+                          <div key={participant.id} className="member-row">
+                            <div className="member muted">
+                              <span
+                                className={`avatar ${participant.type}`}
+                                style={
+                                  participant.type === "human"
+                                    ? avatarHueStyle(participant.username)
+                                    : undefined
+                                }
+                                aria-hidden="true"
+                              >
+                                <AvatarGlyph
+                                  type={participant.type}
+                                  name={participant.username}
+                                  provider={participant.provider}
+                                  avatar={participant.avatar}
+                                />
+                              </span>
+                              <span className="member-copy">
+                                <strong className="member-name-row">
+                                  <MemberName name={participant.username} />
+                                </strong>
+                                <small>
+                                  {participant.type === "agent"
+                                    ? t("{0} · 已移除", {
+                                        0: agentProviderLabel(participant.provider),
+                                      })
+                                    : t("Human · 离线")}
+                                </small>
+                              </span>
+                              <Button
+                                size="sm"
+                                aria-label={t("取消隐藏 {0}", { 0: participant.username })}
+                                onClick={() => unhideMember(participant)}
+                              >
+                                {t("取消隐藏")}
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
               {/* 成员栏底部只留一行：邀请成员、接入 Agent 并排，说明放到悬停提示里 */}

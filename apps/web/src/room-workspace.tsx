@@ -871,6 +871,8 @@ export type RoomWorkspaceProps = {
   agentSettingsButton: SidePanelProps["agentSettingsButton"];
   isRemovedMember: SidePanelProps["isRemovedMember"];
   memberRecoveryActions: SidePanelProps["memberRecoveryActions"];
+  /** 房主恢复被隐藏的成员；远端房间没有本机管理接口时不提供 */
+  unhideMember?: (participant: Participant) => void;
   openAgentTerminal: MessageListProps["openAgentTerminal"];
   openProxySettings: () => void;
   setRetryModelFor: MessageListProps["setRetryModelFor"];
@@ -936,6 +938,7 @@ export function RoomWorkspace({
   agentSettingsButton,
   isRemovedMember,
   memberRecoveryActions,
+  unhideMember,
   openAgentTerminal,
   openProxySettings,
   setRetryModelFor,
@@ -1032,6 +1035,7 @@ export function RoomWorkspace({
   const offline = participants.filter(
     (participant) => participant.status === "offline" && !participant.hidden,
   );
+  const hidden = participants.filter((participant) => participant.hidden);
   const openOnPeer = remoteView?.openOnPeer;
   const remoteContent = useMemo(() => (openOnPeer ? { openOnPeer } : undefined), [openOnPeer]);
   const view = (
@@ -1320,6 +1324,8 @@ export function RoomWorkspace({
         localAgentNames={localAgentNames}
         isRemovedMember={isRemovedMember}
         memberRecoveryActions={memberRecoveryActions}
+        hidden={hidden}
+        unhideMember={unhideMember}
         locateProgress={locateProgress}
         membersCloseRef={membersCloseRef}
         mobilePanel={mobilePanel}

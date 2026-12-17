@@ -313,6 +313,26 @@ describe("removed local agent recovery", () => {
     after.close();
   });
 
+  it("unhides a hidden member without changing its identity or history", async () => {
+    const { app, headers, member, databasePath, message } = await setup();
+    const hide = await app.inject({
+      method: "POST",
+      url: `/api/local/members/${member.id}/hide`,
+      headers,
+    });
+    expect(hide.statusCode).toBe(200);
+    const unhide = await app.inject({
+      method: "POST",
+      url: `/api/local/members/${member.id}/unhide`,
+      headers,
+    });
+    expect(unhide.statusCode).toBe(200);
+    const db = new HiveDatabase(databasePath);
+    expect(db.getParticipant(member.id)?.hidden).not.toBe(true);
+    expect(db.getMessage(message.id)?.senderId).toBe(member.id);
+    db.close();
+  });
+
   it("rejects names held by offline humans in other rooms", async () => {
     const { databasePath, create, spawn, member } = await setup();
     const database = new HiveDatabase(databasePath);
