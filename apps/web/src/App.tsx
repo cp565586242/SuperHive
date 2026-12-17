@@ -166,7 +166,13 @@ import {
 } from "./host-settings";
 import { LoginDialog } from "./login-dialog";
 import { RoomDialog } from "./room-dialog";
-import { isAutoLead, leadChoiceOf, leadPatchOf } from "./lead-agent";
+import {
+  isAutoLead,
+  leadCandidateGroup,
+  leadChoiceOf,
+  leadPatchOf,
+  type LeadCandidate,
+} from "./lead-agent";
 import { SettingsDialog } from "./settings-dialog";
 import { RuntimeHubDialog } from "./runtime-hub";
 import { AgentSetupDialog } from "./agent-setup-dialog";
@@ -2257,13 +2263,15 @@ export function App({
     }
   }
 
-  /** 能设为主 Agent 的：当前房间里的 Agent（别的房间的成员这里拿不到） */
-  function leadCandidates(room: RoomSummary): string[] {
+  /** 能设为主 Agent 的：当前房间里的 Agent（别的房间的成员这里拿不到），按成员栏的口径分组 */
+  function leadCandidates(room: RoomSummary): LeadCandidate[] {
     if (room.id !== currentRoomId) return [];
     return participants
       .filter((participant) => participant.type === "agent")
-      .map((participant) => participant.username)
-      .sort((a, b) => a.localeCompare(b));
+      .map((participant) => ({
+        username: participant.username,
+        group: leadCandidateGroup(participant, Boolean(removedAgentFor(participant))),
+      }));
   }
 
   async function copyForMenu(text: string) {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState, type ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -284,5 +284,31 @@ describe("删除房间", () => {
     cleanup();
     dialog({ local: { enabled: false } as LocalAgentsState });
     expect(screen.queryByRole("button", { name: "删除房间" })).toBeNull();
+  });
+});
+
+describe("房间设置 → 主 Agent 下拉分组", () => {
+  afterEach(() => cleanup());
+
+  it("按在线、离线、已移除、已隐藏分组，保留房间外的旧值", () => {
+    dialog({
+      leadCandidates: () => [
+        { username: "hidden-one", group: "hidden" },
+        { username: "removed-one", group: "removed" },
+        { username: "offline-one", group: "offline" },
+        { username: "online-b", group: "online" },
+        { username: "online-a", group: "online" },
+      ],
+      roomDialogLead: "old-lead",
+    });
+    fireEvent.click(screen.getByRole("combobox", { name: /主 Agent/ }));
+    const list = screen.getByRole("listbox");
+    expect(
+      Array.from(list.querySelectorAll(".select-group")).map((node) => node.textContent),
+    ).toEqual(["在线", "离线", "已移除", "已隐藏"]);
+    expect(screen.getAllByRole("option")).toHaveLength(8);
+    expect(list.textContent).toContain("online-a");
+    expect(list.textContent).toContain("hidden-one");
+    expect(list.textContent).toContain("old-lead");
   });
 });

@@ -1,4 +1,10 @@
-import { AUTO_LEAD, isAutoLead, leadChoiceOf } from "./lead-agent";
+import {
+  AUTO_LEAD,
+  isAutoLead,
+  leadChoiceOf,
+  LEAD_CANDIDATE_GROUPS,
+  type LeadCandidate,
+} from "./lead-agent";
 import { t } from "./i18n";
 import { Icon } from "./app-icons";
 import { Input } from "./input";
@@ -16,6 +22,20 @@ import { confirmAction } from "./confirm-dialog";
 import { RoomDeleteConfirmation } from "./room-delete-confirmation";
 import { Checkbox } from "./checkbox";
 import { Pressable } from "./pressable";
+
+/** 主 Agent 下拉的分组标题，和成员栏一致 */
+function leadGroupLabel(group: LeadCandidate["group"]): string {
+  switch (group) {
+    case "online":
+      return t("在线");
+    case "offline":
+      return t("离线");
+    case "removed":
+      return t("已移除");
+    case "hidden":
+      return t("已隐藏");
+  }
+}
 
 /** 新建房间 / 房间设置弹窗 */
 export function RoomDialog({
@@ -70,7 +90,7 @@ export function RoomDialog({
   /** 彻底删除房间（不用先归档）；confirmName 是人输入的房间名 */
   deleteRoom: (room: RoomSummary, confirmName: string) => Promise<void>;
   isOwner: boolean;
-  leadCandidates: (room: RoomSummary) => string[];
+  leadCandidates: (room: RoomSummary) => LeadCandidate[];
   local: LocalAgentsState;
   /** 打开 IM 连接弹窗并定位到这个连接（飞书群区块的「更新授权」）；会先关掉房间设置 */
   openImConnection?: (connectionId: string) => void;
@@ -124,6 +144,15 @@ export function RoomDialog({
     }
     openImConnection(connectionId);
   }
+
+  const candidates = (roomDialog.mode === "manage" ? leadCandidates(roomDialog.room) : [])
+    .slice()
+    .sort(
+      (a, b) =>
+        LEAD_CANDIDATE_GROUPS.indexOf(a.group) - LEAD_CANDIDATE_GROUPS.indexOf(b.group) ||
+        a.username.localeCompare(b.username),
+    );
+  const candidateNames = candidates.map((candidate) => candidate.username);
 
   return (
     <div className="room-dialog-layer">
@@ -236,18 +265,19 @@ export function RoomDialog({
                   { value: "", label: t("不设置") },
                   ...(roomDialogLead &&
                   roomDialogLead !== AUTO_LEAD &&
-                  !leadCandidates(roomDialog.room).includes(roomDialogLead)
+                  !candidateNames.includes(roomDialogLead)
                     ? [{ value: roomDialogLead, label: roomDialogLead }]
                     : []),
-                  ...leadCandidates(roomDialog.room).map((name) => ({
-                    value: name,
-                    label: name,
+                  ...candidates.map((candidate) => ({
+                    value: candidate.username,
+                    label: candidate.username,
+                    group: leadGroupLabel(candidate.group),
                     icon: (
                       <span className="avatar agent select-avatar" aria-hidden="true">
                         <AvatarGlyph
                           type="agent"
-                          name={name}
-                          avatar={agentAvatarByName.get(name.toLocaleLowerCase())}
+                          name={candidate.username}
+                          avatar={agentAvatarByName.get(candidate.username.toLocaleLowerCase())}
                         />
                       </span>
                     ),
@@ -257,7 +287,7 @@ export function RoomDialog({
               {roomDialogLead &&
                 roomDialogLead !== AUTO_LEAD &&
                 roomDialog.room.id === currentRoomId &&
-                !leadCandidates(roomDialog.room).includes(roomDialogLead) && (
+                !candidateNames.includes(roomDialogLead) && (
                   <small className="room-field-warning" role="alert">
                     {t("主 Agent {0} 已不在这个房间，不带 @ 的消息现在没人接，请重新选择。", {
                       0: roomDialogLead,

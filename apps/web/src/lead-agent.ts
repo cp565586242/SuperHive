@@ -3,6 +3,28 @@ import type { Participant, RoomSummary } from "@superhive/protocol";
 /** 房间设置里「主 Agent」下拉的「自动」项；成员名不能含 *，不会和名字撞 */
 export const AUTO_LEAD = "*auto";
 
+/** 下拉里 Agent 的分组，和成员栏一致：在线、离线、已移除、已隐藏 */
+export type LeadCandidateGroup = "online" | "offline" | "removed" | "hidden";
+export type LeadCandidate = { username: string; group: LeadCandidateGroup };
+
+/** 分组顺序：在线、离线、已移除、已隐藏 */
+export const LEAD_CANDIDATE_GROUPS: readonly LeadCandidateGroup[] = [
+  "online",
+  "offline",
+  "removed",
+  "hidden",
+];
+
+/** isRemoved 由调用方按本机已移除名单判断；hidden 的成员单列一组，不再算已移除 */
+export function leadCandidateGroup(
+  participant: Participant,
+  isRemoved: boolean,
+): LeadCandidateGroup {
+  if (participant.hidden) return "hidden";
+  if (isRemoved) return "removed";
+  return participant.status === "offline" ? "offline" : "online";
+}
+
 /** 主 Agent 是服务端自动设的（第一个加入的 Agent，或自动顺延的） */
 export function isAutoLead(room: Pick<RoomSummary, "leadAgent" | "leadMode"> | undefined): boolean {
   return Boolean(room?.leadAgent) && room?.leadMode === "auto";

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Participant } from "@superhive/protocol";
-import { AUTO_LEAD, isAutoLead, leadChoiceOf, leadPatchOf, suggestLead } from "./lead-agent";
+import {
+  AUTO_LEAD,
+  isAutoLead,
+  leadCandidateGroup,
+  leadChoiceOf,
+  leadPatchOf,
+  suggestLead,
+} from "./lead-agent";
 import { buildTimeline } from "./timeline";
 
 function member(username: string, extra: Partial<Participant> = {}): Participant {
@@ -33,6 +40,13 @@ describe("lead agent choices", () => {
     expect(leadPatchOf(auto, "a")).toEqual({ leadAgent: "a" });
     expect(leadPatchOf(auto, "")).toEqual({ leadAgent: null });
     expect(leadPatchOf({ leadMode: "manual" }, AUTO_LEAD)).toEqual({ leadMode: "auto" });
+  });
+
+  it("下拉分组：隐藏优先单列，其次已移除、离线、在线", () => {
+    expect(leadCandidateGroup(member("a"), false)).toBe("online");
+    expect(leadCandidateGroup(member("a", { status: "offline" }), false)).toBe("offline");
+    expect(leadCandidateGroup(member("a", { status: "offline" }), true)).toBe("removed");
+    expect(leadCandidateGroup(member("a", { hidden: true }), true)).toBe("hidden");
   });
 
   it("建议人选：只看在线的 Agent，本机优先，再按加入先后", () => {

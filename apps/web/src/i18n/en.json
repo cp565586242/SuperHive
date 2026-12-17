@@ -2247,6 +2247,7 @@
   "从列表隐藏": "Hide from list",
   "从列表隐藏 {0}": "Hide {0} from list",
   "已隐藏 · {0}": "Hidden · {0}",
+  "已隐藏": "Hidden",
   "取消隐藏": "Unhide",
   "取消隐藏 {0}": "Unhide {0}",
   "恢复显示只把成员放回列表，不会重新接入或启动 Agent。": "Restoring only puts the member back in the list; it does not reconnect or start the agent.",
